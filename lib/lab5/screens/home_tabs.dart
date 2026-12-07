@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,9 +26,25 @@ class _HomeTabsState extends State<HomeTabs> {
     final theme = context.watch<ThemeController>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Job Catalog',
-          style: TextStyle(fontWeight: FontWeight.w900),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Job Catalog', style: TextStyle(fontWeight: FontWeight.w900)),
+            if (appFlavor == 'dev') ...[
+              SizedBox(width: 10),
+              Chip(
+                label: Text(
+                  'DEV',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+                backgroundColor: Colors.amber,
+              ),
+            ],
+          ],
         ),
         actions: [
           IconButton(
