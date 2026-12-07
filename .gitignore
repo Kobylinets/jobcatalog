@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# JobCatalog Lab 6 local config / credentials
+.lab6_supabase.json
+service-account.json
+.jobcatalog-admin/

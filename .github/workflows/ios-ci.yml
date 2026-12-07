@@ -1,0 +1,81 @@
+name: Job Catalog iOS CI/CD
+
+on:
+  push:
+    branches:
+      - lab7
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Analyze, Test and Build iOS DEV
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          architecture: arm64
+          cache: true
+
+      - name: Check environment
+        run: |
+          flutter --version
+          xcodebuild -version
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Prepare Supabase configuration
+        env:
+          SUPABASE_CONFIG: ${{ secrets.SUPABASE_CONFIG }}
+        run: |
+          test -n "$SUPABASE_CONFIG"
+          printf '%s' "$SUPABASE_CONFIG" > .lab6_supabase.json
+
+      - name: Build iOS DEV
+        run: >
+          flutter build ios
+          --debug
+          --simulator
+          --flavor dev
+          --dart-define-from-file=.lab6_supabase.json
+
+      - name: Verify application name
+        run: |
+          APP_NAME=$(/usr/libexec/PlistBuddy \
+            -c 'Print :CFBundleDisplayName' \
+            build/ios/iphonesimulator/Runner.app/Info.plist)
+          echo "$APP_NAME"
+          test "$APP_NAME" = "Job Catalog DEV"
+
+      - name: Package application
+        run: |
+          mkdir -p artifacts
+          ditto -c -k --keepParent \
+            build/ios/iphonesimulator/Runner.app \
+            artifacts/JobCatalog-DEV-iOS.zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: JobCatalog-DEV-iOS
+          path: artifacts/JobCatalog-DEV-iOS.zip
+          if-no-files-found: error
+          retention-days: 14
